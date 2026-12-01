@@ -120,7 +120,10 @@ export default function PriceManagementPage() {
       if (!item) return;
       const nextPrice = Math.max(0, item.newPrice + delta);
       try {
-        await adminMealsService.updateMeal(id, { estimatedPrice: nextPrice });
+        await adminMealsService.updateMeal(id, {
+          estimatedPrice: nextPrice,
+          averageNutritionalInfo: item.averageNutritionalInfo ?? {},
+        });
         const nextPrices = prices.map((price) =>
           price.id === id
             ? {
@@ -222,6 +225,7 @@ function toPriceRow(meal: AdminMeal): ManagedPrice {
     id: meal._id,
     name: meal.mealTitle,
     category,
+    averageNutritionalInfo: meal.averageNutritionalInfo,
     image: meal.imageUrl,
     categoryType: normalizedCategory.includes("breakfast")
       ? "breakfast"
