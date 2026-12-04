@@ -132,7 +132,7 @@ export interface WeeklyHistoryMeal {
 }
 
 export interface WeeklyHistoryData {
-  _id: string;
+  _id?: string;
   budget?: Array<{
     _id?: string;
     amount: WeeklyHistoryAmount;
@@ -141,14 +141,35 @@ export interface WeeklyHistoryData {
   generatedMeals?: WeeklyHistoryMeal[];
   eatenMeals?: WeeklyHistoryMeal[];
   plannedMeals?: WeeklyHistoryMeal[];
-  createdAt: string;
-  newWeekDate: string;
-  updatedAt: string;
+  createdAt?: string;
+  newWeekDate?: string;
+  updatedAt?: string;
+  userId?: string;
 }
 
 export interface WeeklyHistoryResponse {
   success: boolean;
   statusCode: number;
   message: string;
-  data: WeeklyHistoryData | null;
+  data: WeeklyHistoryData[] | null;
+}
+
+export interface DailyHistoryData {
+  newWeekDate?: string;
+  userId?: string;
+  budget?: Array<{
+    _id?: string;
+    amount: WeeklyHistoryAmount;
+    createdAt: string;
+  }>;
+  generatedMeals?: WeeklyHistoryMeal[];
+  eatenMeals?: WeeklyHistoryMeal[];
+  plannedMeals?: WeeklyHistoryMeal[];
+}
+
+export interface DailyHistoryResponse {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  data: DailyHistoryData[] | null;
 }

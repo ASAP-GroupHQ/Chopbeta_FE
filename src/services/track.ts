@@ -6,6 +6,7 @@ import {
   MarkAsEatenResponse,
   MealsEatenTodayResponse,
   PlannedTodayResponse,
+  DailyHistoryResponse,
   WeeklyHistoryResponse,
 } from "@/types/track";
 
@@ -47,10 +48,30 @@ export const trackService = {
     return response.data;
   },
 
-  getWeeklyHistory: async (date: string): Promise<WeeklyHistoryResponse> => {
+  getDailyHistory: async (
+    filter: "today" | "yesterday",
+  ): Promise<DailyHistoryResponse> => {
+    const response = await apiClient.get<DailyHistoryResponse>(
+      "/track/daily-history",
+      { params: { filter } },
+    );
+    return response.data;
+  },
+
+  getWeeklyHistory: async (
+    filter: "thisWeek" | "lastWeek" | "customDateRange",
+    startDate?: string,
+    endDate?: string,
+  ): Promise<WeeklyHistoryResponse> => {
+    const params: Record<string, string> = { filter };
+    if (filter === "customDateRange" && startDate && endDate) {
+      params.startDate = startDate;
+      params.endDate = endDate;
+    }
+
     const response = await apiClient.get<WeeklyHistoryResponse>(
       "/track/weekly-history",
-      { params: { date } },
+      { params },
     );
     return response.data;
   },
