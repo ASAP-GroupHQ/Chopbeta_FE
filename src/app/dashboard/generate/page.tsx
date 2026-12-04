@@ -215,7 +215,7 @@ export default function GeneratePage() {
               <h2 className="text-base font-black text-[#1A2E35]">
                 Generated Meals
               </h2>
-              <button
+              {/* <button
                 onClick={handleReshuffle}
                 disabled={isReshuffling}
                 className={`flex items-center gap-2 text-xs font-extrabold py-2 px-4 rounded-xl transition-all cursor-pointer ${
@@ -226,7 +226,7 @@ export default function GeneratePage() {
               >
                 <FiRefreshCw className={isReshuffling ? "animate-spin" : ""} />
                 Reshuffle
-              </button>
+              </button> */}
             </div>
 
             {/* Breakfast */}
