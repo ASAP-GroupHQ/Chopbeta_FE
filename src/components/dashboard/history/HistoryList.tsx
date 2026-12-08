@@ -195,7 +195,7 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                   </div>
 
                   {/* Save Plan Button */}
-                  <div className="flex justify-end pt-4">
+                  {/* <div className="flex justify-end pt-4">
                     <button
                       type="button"
                       onClick={() => onSavePlan?.(item.id)}
@@ -217,7 +217,7 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                       </svg>
                       Save plan
                     </button>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </div>

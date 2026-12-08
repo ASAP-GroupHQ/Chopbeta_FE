@@ -101,7 +101,7 @@ export default function MealDetailsTable({
         </table>
       </div>
 
-      <div className="flex justify-end pt-2">
+      {/* <div className="flex justify-end pt-2">
         <button
           type="button"
           onClick={onSavePlan}
@@ -123,7 +123,7 @@ export default function MealDetailsTable({
           </svg>
           Save plan
         </button>
-      </div>
+      </div> */}
     </div>
   );
 }
