@@ -5,13 +5,16 @@ import HistoryTabs from "@/components/dashboard/history/HistoryTabs";
 import HistoryList, {
   MealHistoryItem,
 } from "@/components/dashboard/history/HistoryList";
+import HistoryStatusGuideModal from "@/components/dashboard/history/HistoryStatusGuideModal";
 import SpendingChart from "@/components/dashboard/history/SpendingChart";
 import HeaderActions from "@/components/dashboard/HeaderActions";
+import { CircleHelp } from "lucide-react";
 import { trackService } from "@/services/track";
 import {
   WeeklyHistoryAmount,
   WeeklyHistoryData,
   WeeklyHistoryMeal,
+  DailyHistoryData,
 } from "@/types/track";
 
 const toDateKey = (date: string) => new Date(date).toISOString().slice(0, 10);
@@ -30,23 +33,6 @@ const getSundayDateKey = (date: Date) => {
   const sunday = new Date(date);
   sunday.setDate(sunday.getDate() - sunday.getDay());
   return getLocalDateKey(sunday);
-};
-
-const getWeekDateKey = (weekStart: string, offset: number) => {
-  const date = parseDateKey(weekStart);
-  date.setDate(date.getDate() + offset * 7);
-  return getLocalDateKey(date);
-};
-
-const formatWeekRange = (weekStart: string) => {
-  const start = parseDateKey(weekStart);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  const format = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-  return `${format.format(start)} - ${format.format(end)}, ${end.getFullYear()}`;
 };
 
 const formatDate = (dateKey: string) =>
@@ -106,10 +92,11 @@ const getWeeklyMealTimestamp = (meal: WeeklyHistoryMeal) =>
   meal.eatenAt || meal.addedAt || meal.generatedAt || meal.createdAt || null;
 
 const buildWeeklyHistory = (
-  data: WeeklyHistoryData,
+  data: WeeklyHistoryData | DailyHistoryData | Array<WeeklyHistoryData | DailyHistoryData>,
   weekStart: string,
 ): MealHistoryItem[] => {
   const grouped = new Map<string, MealHistoryItem>();
+  const records = Array.isArray(data) ? data : [data];
 
   const addMeal = (
     meal: WeeklyHistoryMeal,
@@ -151,15 +138,17 @@ const buildWeeklyHistory = (
     });
   };
 
-  (data.generatedMeals || []).forEach((meal, index) =>
-    addMeal(meal, "Saved", index),
-  );
-  (data.plannedMeals || []).forEach((meal, index) =>
-    addMeal(meal, "Partial", index),
-  );
-  (data.eatenMeals || []).forEach((meal, index) =>
-    addMeal(meal, "Completed", index),
-  );
+  records.forEach((record) => {
+    (record.generatedMeals || []).forEach((meal, index) =>
+      addMeal(meal, "Saved", index),
+    );
+    (record.plannedMeals || []).forEach((meal, index) =>
+      addMeal(meal, "Partial", index),
+    );
+    (record.eatenMeals || []).forEach((meal, index) =>
+      addMeal(meal, "Completed", index),
+    );
+  });
 
   return Array.from(grouped.values()).sort(
     (first, second) =>
@@ -192,19 +181,33 @@ const buildChartData = (weekStart: string, history: MealHistoryItem[]) => {
 export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<string>("All Plans");
   const [history, setHistory] = useState<MealHistoryItem[]>([]);
-  const [selectedWeek, setSelectedWeek] = useState("");
-  const [currentWeek, setCurrentWeek] = useState("");
+  const [historyFilter, setHistoryFilter] = useState<
+    "today" | "yesterday" | "thisWeek" | "lastWeek" | "customDateRange"
+  >("thisWeek");
+  const today = new Date();
+  const todayKey = getLocalDateKey(today);
+  const earliestKey = getLocalDateKey(
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - 90),
+  );
+  const [customStartDate, setCustomStartDate] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 6);
+    return getLocalDateKey(date);
+  });
+  const [customEndDate, setCustomEndDate] = useState(todayKey);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showStatusGuide, setShowStatusGuide] = useState(false);
 
   useEffect(() => {
-    const weekStart = getSundayDateKey(new Date());
-    setCurrentWeek(weekStart);
-    setSelectedWeek(weekStart);
-  }, []);
-
-  useEffect(() => {
-    if (!selectedWeek) return;
+    if (
+      historyFilter === "customDateRange" &&
+      (!customStartDate ||
+        !customEndDate ||
+        customStartDate > customEndDate)
+    ) {
+      return;
+    }
     let isCurrentRequest = true;
 
     const loadHistory = async () => {
@@ -213,23 +216,40 @@ export default function HistoryPage() {
       setHistory([]);
 
       try {
-        const response = await trackService.getWeeklyHistory(selectedWeek);
+        const response =
+          historyFilter === "today" || historyFilter === "yesterday"
+            ? await trackService.getDailyHistory(historyFilter)
+            : await trackService.getWeeklyHistory(
+                historyFilter,
+                historyFilter === "customDateRange"
+                  ? customStartDate
+                  : undefined,
+                historyFilter === "customDateRange"
+                  ? customEndDate
+                  : undefined,
+              );
         if (!isCurrentRequest) return;
 
         if (!response.success || !response.data) {
           setError(
-            response.message || "No weekly history found for the specified date",
+            response.message || "No meal history found for the selected period",
           );
           return;
         }
 
-        const weeklyHistory = buildWeeklyHistory(response.data, selectedWeek);
+        const weekStart =
+          historyFilter === "customDateRange"
+            ? customStartDate
+            : historyFilter === "today" || historyFilter === "yesterday"
+              ? todayKey
+              : getSundayDateKey(new Date());
+        const weeklyHistory = buildWeeklyHistory(response.data, weekStart);
         if (weeklyHistory.length === 0) {
           setError(
             response.message &&
               !response.message.toLowerCase().includes("retrieved successfully")
               ? response.message
-              : "No weekly history found for the specified date",
+              : "No meal history found for the selected period",
           );
           return;
         }
@@ -252,16 +272,18 @@ export default function HistoryPage() {
     return () => {
       isCurrentRequest = false;
     };
-  }, [selectedWeek]);
+  }, [historyFilter, customStartDate, customEndDate, todayKey]);
 
-  const weekOptions = currentWeek
-    ? [1, 0, -1, -2].map((offset) => {
-        const date = getWeekDateKey(currentWeek, offset);
-        return { date, label: formatWeekRange(date), offset };
-      })
-    : [];
   const selectedWeekLabel =
-    weekOptions.find((week) => week.date === selectedWeek)?.label || "";
+    historyFilter === "today"
+      ? "Today"
+      : historyFilter === "yesterday"
+        ? "Yesterday"
+        : historyFilter === "lastWeek"
+          ? "Last week"
+          : historyFilter === "customDateRange"
+            ? `${formatDate(customStartDate)} - ${formatDate(customEndDate)}`
+            : "This week";
 
   const filteredHistory =
     activeTab === "All Plans"
@@ -273,9 +295,13 @@ export default function HistoryPage() {
   const completedPlans = history.filter(
     (item) => item.status === "Completed",
   ).length;
-  const chartData = selectedWeek
-    ? buildChartData(selectedWeek, history)
-    : [];
+  const chartStart =
+    historyFilter === "customDateRange"
+      ? customStartDate
+      : historyFilter === "today" || historyFilter === "yesterday"
+        ? todayKey
+        : getSundayDateKey(today);
+  const chartData = buildChartData(chartStart, history);
 
   return (
     <div className="min-h-screen bg-[#F9F8FC] p-4 md:p-8 text-[#1A1A2E]">
@@ -289,7 +315,7 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
           <label className="relative flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-gray-100 shadow-xs hover:bg-gray-50 transition text-sm font-medium">
             <svg
               width="18"
@@ -304,25 +330,27 @@ export default function HistoryPage() {
                 fillOpacity="0.85"
               />
             </svg>
-            <span className="sr-only">
-              Select history week, Sunday to Saturday
-            </span>
+            <span className="sr-only">Select history period</span>
             <select
-              aria-label="Select history week, Sunday to Saturday"
-              value={selectedWeek}
-              disabled={!weekOptions.length}
-              onChange={(event) => setSelectedWeek(event.target.value)}
+              aria-label="Select history period"
+              value={historyFilter}
+              onChange={(event) =>
+                setHistoryFilter(
+                  event.target.value as
+                    | "today"
+                    | "yesterday"
+                    | "thisWeek"
+                    | "lastWeek"
+                    | "customDateRange",
+                )
+              }
               className="max-w-52 cursor-pointer appearance-none bg-transparent pr-4 outline-none disabled:cursor-wait"
             >
-              {weekOptions.map((week) => (
-                <option key={week.date} value={week.date}>
-                  {week.offset === 1
-                    ? `Next week · ${week.label}`
-                    : week.offset === 0
-                      ? `This week · ${week.label}`
-                      : week.label}
-                </option>
-              ))}
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="thisWeek">This week</option>
+              <option value="lastWeek">Last week</option>
+              <option value="customDateRange">Custom date range</option>
             </select>
             <svg
               width="12"
@@ -336,6 +364,41 @@ export default function HistoryPage() {
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </label>
+
+          {historyFilter === "customDateRange" && (
+            <div className="flex items-center gap-2 rounded-xl border border-gray-100 bg-white px-3 py-2 shadow-xs">
+              <label className="text-xs font-medium text-gray-500">
+                From
+                <input
+                  aria-label="Custom history start date"
+                  type="date"
+                  min={earliestKey}
+                  max={todayKey}
+                  value={customStartDate}
+                  onChange={(event) => {
+                    const nextStart = event.target.value;
+                    setCustomStartDate(nextStart);
+                    if (nextStart > customEndDate) {
+                      setCustomEndDate(nextStart);
+                    }
+                  }}
+                  className="ml-2 border-0 bg-transparent text-sm font-semibold text-[#1A1A2E] outline-none"
+                />
+              </label>
+              <label className="text-xs font-medium text-gray-500">
+                To
+                <input
+                  aria-label="Custom history end date"
+                  type="date"
+                  min={customStartDate}
+                  max={todayKey}
+                  value={customEndDate}
+                  onChange={(event) => setCustomEndDate(event.target.value)}
+                  className="ml-2 border-0 bg-transparent text-sm font-semibold text-[#1A1A2E] outline-none"
+                />
+              </label>
+            </div>
+          )}
 
           <HeaderActions />
         </div>
@@ -353,7 +416,7 @@ export default function HistoryPage() {
               {error}
             </div>
           ) : (
-            <HistoryList key={selectedWeek} items={filteredHistory} />
+            <HistoryList key={`${historyFilter}-${customStartDate}-${customEndDate}`} items={filteredHistory} />
           )}
         </div>
 
@@ -417,6 +480,20 @@ export default function HistoryPage() {
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setShowStatusGuide(true)}
+        aria-label="Explain meal history statuses"
+        className="fixed bottom-24 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-100 bg-[#1E6B3C] text-white shadow-[0_10px_30px_rgba(30,107,60,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#185A31] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:bottom-6 sm:right-6 cursor-pointer"
+      >
+        <CircleHelp aria-hidden="true" size={23} strokeWidth={2} />
+      </button>
+
+      <HistoryStatusGuideModal
+        isOpen={showStatusGuide}
+        onClose={() => setShowStatusGuide(false)}
+      />
     </div>
   );
 }

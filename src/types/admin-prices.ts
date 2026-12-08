@@ -1,7 +1,10 @@
+import type { MealNutritionalInfo } from "./admin-meals";
+
 export interface ManagedPrice {
   id: string;
   name: string;
   category: string;
+  averageNutritionalInfo?: MealNutritionalInfo;
   categoryType: "local" | "breakfast" | "quick";
   image?: string;
   currentPrice: string;
