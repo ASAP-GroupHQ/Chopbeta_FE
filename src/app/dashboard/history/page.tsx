@@ -5,8 +5,10 @@ import HistoryTabs from "@/components/dashboard/history/HistoryTabs";
 import HistoryList, {
   MealHistoryItem,
 } from "@/components/dashboard/history/HistoryList";
+import HistoryStatusGuideModal from "@/components/dashboard/history/HistoryStatusGuideModal";
 import SpendingChart from "@/components/dashboard/history/SpendingChart";
 import HeaderActions from "@/components/dashboard/HeaderActions";
+import { CircleHelp } from "lucide-react";
 import { trackService } from "@/services/track";
 import {
   WeeklyHistoryAmount,
@@ -195,6 +197,7 @@ export default function HistoryPage() {
   const [customEndDate, setCustomEndDate] = useState(todayKey);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showStatusGuide, setShowStatusGuide] = useState(false);
 
   useEffect(() => {
     if (
@@ -477,6 +480,20 @@ export default function HistoryPage() {
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setShowStatusGuide(true)}
+        aria-label="Explain meal history statuses"
+        className="fixed bottom-24 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-100 bg-[#1E6B3C] text-white shadow-[0_10px_30px_rgba(30,107,60,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#185A31] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:bottom-6 sm:right-6 cursor-pointer"
+      >
+        <CircleHelp aria-hidden="true" size={23} strokeWidth={2} />
+      </button>
+
+      <HistoryStatusGuideModal
+        isOpen={showStatusGuide}
+        onClose={() => setShowStatusGuide(false)}
+      />
     </div>
   );
 }
