@@ -133,6 +133,7 @@ export interface WeeklyHistoryMeal {
 
 export interface WeeklyHistoryData {
   _id?: string;
+  totalSpent?: WeeklyHistoryAmount;
   budget?: Array<{
     _id?: string;
     amount: WeeklyHistoryAmount;
@@ -151,12 +152,16 @@ export interface WeeklyHistoryResponse {
   success: boolean;
   statusCode: number;
   message: string;
-  data: WeeklyHistoryData[] | null;
+  data: {
+    history: WeeklyHistoryData[];
+    totalSpent?: WeeklyHistoryAmount;
+  } | null;
 }
 
 export interface DailyHistoryData {
   newWeekDate?: string;
   userId?: string;
+  totalSpent?: WeeklyHistoryAmount;
   budget?: Array<{
     _id?: string;
     amount: WeeklyHistoryAmount;

@@ -6,7 +6,6 @@ export interface MealDetail {
   id: string;
   time: string;
   name: string;
-  price: number | null;
   status: "Completed" | "Pending" | "Cancelled";
   image?: string;
 }
@@ -81,14 +80,16 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
 
               {/* Total Spent & Toggle Chevron */}
               <div className="flex items-center justify-between sm:justify-end gap-6">
-                <div className="text-right">
-                  <p className="text-xs text-gray-400 font-medium">
-                    Total Spent
-                  </p>
-                  <p className="text-lg font-bold text-gray-900 mt-0.5">
-                    ₦{item.totalSpent.toLocaleString()}
-                  </p>
-                </div>
+                {item.status === "Completed" && (
+                  <div className="text-right">
+                    <p className="text-xs text-gray-400 font-medium">
+                      Total Spent
+                    </p>
+                    <p className="text-lg font-bold text-gray-900 mt-0.5">
+                      ₦{item.totalSpent.toLocaleString()}
+                    </p>
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -130,12 +131,11 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                 <div className="pt-6 mt-4 border-t border-gray-100">
                   {/* Table Layout */}
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm min-w-[550px]">
+                    <table className="w-full text-left text-sm min-w-[480px]">
                       <thead>
                         <tr className="text-gray-400 font-medium border-b border-gray-100">
                           <th className="pb-3 font-normal w-28">Time</th>
                           <th className="pb-3 font-normal">Meal</th>
-                          <th className="pb-3 font-normal">Price</th>
                           <th className="pb-3 font-normal">Status</th>
                           <th className="pb-3 font-normal text-right">
                             Actions
@@ -155,13 +155,6 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                               <span className="font-bold text-gray-800 text-sm">
                                 {meal.name}
                               </span>
-                            </td>
-
-                            {/* Price */}
-                            <td className="py-4 font-bold text-gray-900 whitespace-nowrap">
-                              {meal.price === null
-                                ? "—"
-                                : `₦${meal.price.toLocaleString()}`}
                             </td>
 
                             {/* Status */}
