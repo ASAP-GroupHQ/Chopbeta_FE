@@ -140,8 +140,9 @@ export interface WeeklyHistoryData {
     createdAt: string;
   }>;
   generatedMeals?: WeeklyHistoryMeal[];
-  eatenMeals?: WeeklyHistoryMeal[];
-  plannedMeals?: WeeklyHistoryMeal[];
+  savedMeals?: WeeklyHistoryMeal[];
+  partialMeals?: WeeklyHistoryMeal[];
+  completedMeals?: WeeklyHistoryMeal[];
   createdAt?: string;
   newWeekDate?: string;
   updatedAt?: string;
@@ -168,8 +169,9 @@ export interface DailyHistoryData {
     createdAt: string;
   }>;
   generatedMeals?: WeeklyHistoryMeal[];
-  eatenMeals?: WeeklyHistoryMeal[];
-  plannedMeals?: WeeklyHistoryMeal[];
+  savedMeals?: WeeklyHistoryMeal[];
+  partialMeals?: WeeklyHistoryMeal[];
+  completedMeals?: WeeklyHistoryMeal[];
 }
 
 export interface DailyHistoryResponse {

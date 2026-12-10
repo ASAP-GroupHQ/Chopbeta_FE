@@ -144,15 +144,15 @@ const buildWeeklyHistory = (
   };
 
   records.forEach((record) => {
-    (record.generatedMeals || []).forEach((meal, index) =>
+    (record.savedMeals || []).forEach((meal, index) =>
       addMeal(meal, "Saved", index),
     );
-    (record.plannedMeals || []).forEach((meal, index) =>
+    (record.partialMeals || []).forEach((meal, index) =>
       addMeal(meal, "Partial", index),
     );
-    const eatenMeals = record.eatenMeals || [];
-    let eatenMealsPriceTotal = 0;
-    eatenMeals.forEach((meal, index) => {
+    const completedMeals = record.completedMeals || [];
+    let completedMealsPriceTotal = 0;
+    completedMeals.forEach((meal, index) => {
       const mealReferenceId = getMealReferenceId(meal);
       const eatenDateKey = meal.eatenAt ? toDateKey(meal.eatenAt) : weekStart;
       const matchingGeneratedMeal = mealReferenceId
@@ -179,7 +179,7 @@ const buildWeeklyHistory = (
             ? getWeeklyMealPrice(generatedMeal) ?? undefined
             : undefined),
       };
-      eatenMealsPriceTotal += getWeeklyMealPrice(completedMeal) || 0;
+      completedMealsPriceTotal += getWeeklyMealPrice(completedMeal) || 0;
       addMeal(
         completedMeal,
         "Completed",
@@ -188,7 +188,7 @@ const buildWeeklyHistory = (
     });
 
     const completedGroupIds = new Set(
-      eatenMeals.map((meal) => {
+      completedMeals.map((meal) => {
         const timestamp = getWeeklyMealTimestamp(meal);
         return `Completed-${timestamp ? toDateKey(timestamp) : weekStart}`;
       }),
@@ -198,7 +198,7 @@ const buildWeeklyHistory = (
       const [groupId] = completedGroupIds;
       const group = groupId ? grouped.get(groupId) : undefined;
       if (group) {
-        group.totalSpent += recordSpent - eatenMealsPriceTotal;
+        group.totalSpent += recordSpent - completedMealsPriceTotal;
       }
     }
   });
@@ -234,12 +234,13 @@ const buildChartData = (weekStart: string, history: MealHistoryItem[]) => {
 export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<string>("All Plans");
   const [history, setHistory] = useState<MealHistoryItem[]>([]);
+  const [generatedMealCount, setGeneratedMealCount] = useState(0);
   const [responseTotalSpent, setResponseTotalSpent] = useState<number | null>(
     null,
   );
   const [historyFilter, setHistoryFilter] = useState<
     "today" | "yesterday" | "thisWeek" | "lastWeek" | "customDateRange"
-  >("thisWeek");
+  >("today");
   const today = new Date();
   const todayKey = getLocalDateKey(today);
   const earliestKey = getLocalDateKey(
@@ -270,6 +271,7 @@ export default function HistoryPage() {
       setIsLoading(true);
       setError(null);
       setHistory([]);
+      setGeneratedMealCount(0);
       setResponseTotalSpent(null);
 
       try {
@@ -312,6 +314,12 @@ export default function HistoryPage() {
               ? todayKey
               : getSundayDateKey(new Date());
         const weeklyHistory = buildWeeklyHistory(historyRecords, weekStart);
+        setGeneratedMealCount(
+          historyRecords.reduce(
+            (count, record) => count + (record.generatedMeals?.length || 0),
+            0,
+          ),
+        );
         setResponseTotalSpent(serverTotalSpent);
         if (weeklyHistory.length === 0) {
           setError(
@@ -372,7 +380,7 @@ export default function HistoryPage() {
       0,
     );
   const totalPlans = getMealCount("Partial");
-  const totalGeneratedMeals = getMealCount("Saved");
+  const totalGeneratedMeals = generatedMealCount;
   const completedMeals = getMealCount("Completed");
   const chartStart =
     historyFilter === "customDateRange"
