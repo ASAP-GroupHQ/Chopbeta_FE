@@ -23,10 +23,9 @@ export interface MealHistoryItem {
 
 interface HistoryListProps {
   items: MealHistoryItem[];
-  onSavePlan?: (itemId: string) => void;
 }
 
-export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
+export default function HistoryList({ items }: HistoryListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(
     items[0]?.id || null,
   );
@@ -137,9 +136,6 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                           <th className="pb-3 font-normal w-28">Time</th>
                           <th className="pb-3 font-normal">Meal</th>
                           <th className="pb-3 font-normal">Status</th>
-                          <th className="pb-3 font-normal text-right">
-                            Actions
-                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
@@ -162,55 +158,11 @@ export default function HistoryList({ items, onSavePlan }: HistoryListProps) {
                               {meal.status}
                             </td>
 
-                            {/* Action Menu */}
-                            <td className="py-4 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                aria-label="Meal options"
-                                className="p-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition cursor-pointer"
-                              >
-                                <svg
-                                  width="20"
-                                  height="20"
-                                  viewBox="0 0 24 24"
-                                  fill="currentColor"
-                                >
-                                  <circle cx="5" cy="12" r="2" />
-                                  <circle cx="12" cy="12" r="2" />
-                                  <circle cx="19" cy="12" r="2" />
-                                </svg>
-                              </button>
-                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-
-                  {/* Save Plan Button */}
-                  {/* <div className="flex justify-end pt-4">
-                    <button
-                      type="button"
-                      onClick={() => onSavePlan?.(item.id)}
-                      className="inline-flex items-center gap-2 border border-[#14532d] text-[#14532d] hover:bg-[#EAF5ED] px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer"
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                        <polyline points="17 21 17 13 7 13 7 21" />
-                        <polyline points="7 3 7 8 15 8" />
-                      </svg>
-                      Save plan
-                    </button>
-                  </div> */}
                 </div>
               </div>
             </div>
