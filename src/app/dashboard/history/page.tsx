@@ -240,7 +240,7 @@ export default function HistoryPage() {
   );
   const [historyFilter, setHistoryFilter] = useState<
     "today" | "yesterday" | "thisWeek" | "lastWeek" | "customDateRange"
-  >("thisWeek");
+  >("today");
   const today = new Date();
   const todayKey = getLocalDateKey(today);
   const earliestKey = getLocalDateKey(
