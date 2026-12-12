@@ -122,7 +122,6 @@ export default function PriceManagementPage() {
       try {
         await adminMealsService.updateMeal(id, {
           estimatedPrice: nextPrice,
-          averageNutritionalInfo: item.averageNutritionalInfo ?? {},
         });
         const nextPrices = prices.map((price) =>
           price.id === id

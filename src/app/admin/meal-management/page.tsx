@@ -239,27 +239,34 @@ export default function MealManagementPage() {
     }
 
     const updatedPrice = Number(updates.price.replace(/[^\d.]/g, ""));
-    const updatedCalories = Number(updates.calories.replace(/[^\d.]/g, ""));
+    const updatedCalories = parseNutrientValue(updates.calories);
     const originalNutrition = original.source.averageNutritionalInfo;
-    const mealUpdates: MealUpdateData = {
-      mealTitle: updates.name,
-      description: updates.description,
-      category: updates.category,
-      estimatedPrice: updatedPrice,
-      averageNutritionalInfo: {
+    const originalCalories = parseNutrientValue(
+      originalNutrition?.estimatedCalories,
+    );
+    const mealUpdates: MealUpdateData = {};
+
+    if (updates.name !== original.name) mealUpdates.mealTitle = updates.name;
+    if (updates.description !== original.description) {
+      mealUpdates.description = updates.description;
+    }
+    if (updates.category !== original.category) {
+      mealUpdates.category = updates.category;
+    }
+    if (
+      updatedPrice !== adminMealsService.toPrice(original.source.estimatedPrice)
+    ) {
+      mealUpdates.estimatedPrice = updatedPrice;
+    }
+    if (updatedCalories !== undefined && updatedCalories !== originalCalories) {
+      mealUpdates.averageNutritionalInfo = {
         estimatedCalories: updatedCalories,
         estimatedMacronutrients:
           originalNutrition?.estimatedMacronutrients ??
           originalNutrition?.macronutrients,
-      },
-    };
-    const hasMealDetailChanges =
-      updates.name !== original.name ||
-      updates.description !== original.description ||
-      updates.category !== original.category ||
-      updatedPrice !==
-        adminMealsService.toPrice(original.source.estimatedPrice) ||
-      updates.calories !== original.calories;
+      };
+    }
+    const hasMealDetailChanges = Object.keys(mealUpdates).length > 0;
 
     if (!hasMealDetailChanges && !image) {
       setActiveMealDialog(null);
@@ -279,7 +286,18 @@ export default function MealManagementPage() {
               ? {
                   ...meal,
                   ...updates,
-                  source: { ...meal.source, ...mealUpdates },
+                  source: {
+                    ...meal.source,
+                    ...mealUpdates,
+                    ...(mealUpdates.averageNutritionalInfo
+                      ? {
+                          averageNutritionalInfo: {
+                            ...meal.source.averageNutritionalInfo,
+                            ...mealUpdates.averageNutritionalInfo,
+                          },
+                        }
+                      : {}),
+                  },
                 }
               : meal,
           ),
@@ -479,4 +497,10 @@ function toManagedMeal(meal: AdminMeal): ManagedMeal {
     image: meal.imageUrl,
     source: meal,
   };
+}
+
+function parseNutrientValue(value: number | string | undefined) {
+  if (value === undefined) return undefined;
+  const parsed = Number(String(value).replace(/[^\d.-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : undefined;
 }

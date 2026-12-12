@@ -49,7 +49,7 @@ export type MealUpdateData = Omit<
   Partial<MealWriteData>,
   "averageNutritionalInfo"
 > & {
-  averageNutritionalInfo: {
+  averageNutritionalInfo?: {
     estimatedCalories?: NutrientValue;
     estimatedMacronutrients?: EstimatedMacronutrients;
   };
