@@ -271,14 +271,6 @@ function EditMealForm({
     setForm((current) => ({ ...current, [field]: value }));
   };
 
-  const canSaveImageWithoutCalories =
-    Boolean(imageFile) &&
-    !form.calories.trim() &&
-    form.name.trim() === meal.name &&
-    form.description.trim() === meal.description &&
-    form.category === meal.category &&
-    Number(form.price) === Number(meal.price.replace(/[^\d.]/g, ""));
-
   const submitEdit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const price = Number(form.price);
@@ -288,7 +280,6 @@ function EditMealForm({
       !form.description.trim() ||
       !Number.isFinite(price) ||
       price < 0 ||
-      (calories === null && !canSaveImageWithoutCalories) ||
       (calories !== null &&
         (!Number.isFinite(calories) || calories < 0))
     ) {
@@ -342,7 +333,7 @@ function EditMealForm({
           Price (NGN)
           <input
             type="number"
-            required={!canSaveImageWithoutCalories}
+            required
             min="0"
             step="any"
             inputMode="decimal"
@@ -356,7 +347,6 @@ function EditMealForm({
           Calories (Kcal)
           <input
             type="number"
-            required
             min="0"
             step="any"
             inputMode="decimal"
