@@ -20,7 +20,11 @@ import {
 } from "react-icons/fi";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { sendFeedback } from "@/services/settings";
+import {
+  FEEDBACK_CATEGORIES,
+  sendFeedback,
+  type FeedbackCategory,
+} from "@/services/settings";
 import FeedbackSuccessModal from "@/components/dashboard/setting/FeedbackSuccessModal";
 
 type ServiceSection = "support" | "contact" | "faq" | "feedback";
@@ -411,6 +415,7 @@ function FeedbackSection() {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rating, setRating] = useState(0);
+  const [category, setCategory] = useState<FeedbackCategory | "">("");
   const [successFeedback, setSuccessFeedback] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     fullName: user?.fullName ?? "",
@@ -440,7 +445,9 @@ function FeedbackSection() {
     if (
       !formData.fullName.trim() ||
       !formData.email.trim() ||
-      !formData.message.trim()
+      !formData.message.trim() ||
+      rating === 0 ||
+      !category
     ) {
       toast.error("Missing fields", "Please fill in all required fields.");
       return;
@@ -454,7 +461,8 @@ function FeedbackSection() {
         fullName: submittedFullName,
         email: formData.email.trim(),
         message: formData.message.trim(),
-        rating: Number.isFinite(submittedRating) ? submittedRating : 0,
+        rating: submittedRating,
+        category,
       });
       setSuccessFeedback(submittedFullName);
       setFormData({
@@ -463,6 +471,7 @@ function FeedbackSection() {
         message: "",
       });
       setRating(0);
+      setCategory("");
     } catch (error) {
       toast.error(
         "Submission failed",
@@ -492,7 +501,8 @@ function FeedbackSection() {
         {/* Rating Selector */}
         <div className="rounded-2xl border border-gray-100 bg-white p-4">
           <p className="text-xs font-semibold text-gray-500">
-            How would you rate your overall experience?
+            How would you rate your overall experience?{" "}
+            <span className="text-emerald-600">*</span>
           </p>
           <div className="mt-2.5 flex items-center gap-1.5">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -528,6 +538,38 @@ function FeedbackSection() {
               </button>
             )}
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="feedback-category"
+            className="text-xs font-bold text-[#1A2E35]"
+          >
+            Feedback category <span className="text-emerald-600">*</span>
+          </label>
+          <select
+            id="feedback-category"
+            name="category"
+            required
+            value={category}
+            onChange={(event) =>
+              setCategory(
+                FEEDBACK_CATEGORIES.find(
+                  (option) => option === event.target.value,
+                ) ?? "",
+              )
+            }
+            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#1A2E35] focus:border-[#1E6B3C] focus:outline-none focus:ring-1 focus:ring-[#1E6B3C]"
+          >
+            <option value="" disabled>
+              Select a category
+            </option>
+            {FEEDBACK_CATEGORIES.map((option) => (
+              <option key={option} value={option}>
+                {option.charAt(0).toUpperCase() + option.slice(1)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Inputs Grid */}

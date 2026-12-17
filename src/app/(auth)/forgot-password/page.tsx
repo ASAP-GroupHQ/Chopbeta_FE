@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
       );
 
       router.push(
-        `/forgot-password/verify?email=${encodeURIComponent(formattedEmail)}&otp=${encodeURIComponent(response.data || "")}`,
+        `/forgot-password/verify?email=${encodeURIComponent(formattedEmail)}`,
       );
     } catch (error: any) {
       toast.error(

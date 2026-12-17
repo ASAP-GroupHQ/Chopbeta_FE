@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { FiMail, FiArrowLeft, FiKey } from "react-icons/fi";
+import { FiMail, FiArrowLeft } from "react-icons/fi";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import LoadingState from "@/components/ui/LoadingState";
@@ -15,19 +15,11 @@ function OtpVerificationFormContent() {
   const toast = useToast();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
-  const initialOtp = searchParams.get("otp") || null;
 
   const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
-  const [fetchedOtp, setFetchedOtp] = useState<string | null>(initialOtp);
   const [timeLeft, setTimeLeft] = useState<number>(59);
   const [isVerifying, setIsVerifying] = useState(false);
   const inputRefs = useRef<HTMLInputElement[]>([]);
-
-  useEffect(() => {
-    if (initialOtp) {
-      setFetchedOtp(initialOtp);
-    }
-  }, [initialOtp]);
 
   useEffect(() => {
     if (timeLeft <= 0) return;
@@ -45,11 +37,12 @@ function OtpVerificationFormContent() {
     if (timeLeft === 0) {
       try {
         const response = await authService.forgotPassword({ email });
-        setFetchedOtp(response.data);
         setTimeLeft(59);
         setOtp(["", "", "", "", "", ""]);
         if (inputRefs.current[0]) inputRefs.current[0].focus();
-        toast.success("A new code has been generated!");
+        toast.success(
+          response.message || "A new code has been sent to your email.",
+        );
       } catch (err: any) {
         toast.error(err.message || "Failed to resend code.");
       }
@@ -99,24 +92,6 @@ function OtpVerificationFormContent() {
 
   return (
     <main className="min-h-screen bg-white relative px-4 sm:px-6 lg:px-8 font-sans flex flex-col items-center justify-center">
-      {fetchedOtp && (
-        <div className="absolute top-10 sm:top-24 left-1/2 -translate-x-1/2 w-full max-w-sm mx-auto px-4 z-20">
-          <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-2xl text-green-900 shadow-sm transition-all">
-            <div className="p-2 bg-green-600 text-white rounded-xl shadow-inner">
-              <FiKey className="w-4 h-4" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-[10px] uppercase tracking-wider text-green-700 font-bold leading-none mb-1">
-                Staging Auto-Fetch Code
-              </span>
-              <span className="text-xl font-black tracking-[4px] text-green-900 leading-none">
-                {fetchedOtp}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="absolute top-6 left-6 sm:top-10 sm:left-10 z-10">
         <Link href="/" className="hover:opacity-90 transition-opacity">
           <Image
