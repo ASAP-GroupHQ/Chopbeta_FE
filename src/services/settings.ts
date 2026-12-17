@@ -1,11 +1,20 @@
 import { apiClient } from "./api-client";
 import { UploadProfilePictureResponse } from "@/types/settings";
 
+export const FEEDBACK_CATEGORIES = [
+  "suggestion",
+  "compliment",
+  "complaint",
+] as const;
+export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
+export type FeedbackSentiment = "positive" | "negative" | "neutral";
+
 export interface SendFeedbackRequest {
   fullName: string;
   email: string;
   message: string;
   rating: number;
+  category: FeedbackCategory;
 }
 
 export interface SendFeedbackResponse {
@@ -17,6 +26,9 @@ export interface SendFeedbackResponse {
     email: string;
     message: string;
     rating: number;
+    type: FeedbackSentiment;
+    category: FeedbackCategory;
+    status: "new";
     _id: string;
     createdAt: string;
     updatedAt: string;
